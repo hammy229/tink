@@ -32,9 +32,23 @@ So there's a real signal on deliberate sounds, though the top row has only 4 peo
 
 Full results are in [docs/results.md](docs/results.md), which is generated from the raw JSON, and a test fails if the two disagree. How I measured it and what it can't tell you: [docs/accuracy.md](docs/accuracy.md). Model details: [docs/model-card.md](docs/model-card.md).
 
-### Decisions the data changed
+What I got wrong first, and how the data changed my mind, is in [How I built it](#how-i-built-it).
 
-These are the parts I'd most want to talk about, as most of them are things I got wrong first.
+## Why it matters
+
+Tink learns the sounds one person can still make (a hum, two clicks, a sigh) and says out loud what each one means. It's for people who can make sounds but not words: people losing their speech to ALS, stroke survivors, minimally speaking autistic people. While someone can still speak, they can bank their own voice saying each phrase, and Tink plays that recording instead of a computer voice.
+
+It started as my HackTX 26 project. I kept going to find out whether it actually works, and to build it the way it would need to be built if someone relied on it.
+
+## How I built it
+
+Tink started as my HackTX 26 project in October 2026. At the end of the weekend it worked in a demo, but I had no idea if it actually worked. So I kept going, with one question: if someone teaches Tink a few sounds today, does it still understand them on another day?
+
+**The first real test was bad.** I ran it on ReCANVo, which has spontaneous sounds from 8 minimally speaking people. Taught on some days and tested on another, it got 26.7% against 19.0% chance. That's a signal, but nobody could rely on it. Looking closer, each label there is the person's state of mind in the moment (frustrated, delighted, a request), written down by a caregiver, so a delighted sound and a self-talk sound can be the same sound. Tink is meant for sounds someone chooses to mean something.
+
+**So I tested something closer to what Tink is for.** Nobody has published deliberate signal sounds from nonspeaking people, so the closest public data I could find was TORGO: people with dysarthria from cerebral palsy or ALS, saying the same word again and again across sessions. Words aren't hums, so it's a stand-in. Taught in one sitting and tested on another day, Tink got 61.5% against 20.0% chance, and 83.6% were right within 2 yes or no questions. That last number is why Tink asks when it's unsure instead of guessing.
+
+**Then the data kept changing my mind.** These are the parts I'd most want to talk about, as most of them are things I got wrong first:
 
 - **My own benchmark was hiding the real number.** A first version let each word be taught on a different day and scored 42%. Teaching in one sitting, as the app does, scored 62%. The earlier design let a session stand in for a word.
 - **I shipped a feature and then removed it.** Letting a caregiver's "Right" teach Tink looked like +2.3 points, so I built it. A review showed my simulation could help a clip with a near copy of itself. Done in time order, it [loses 7.0 points](docs/adr/0005-do-not-learn-from-confirmed-sounds.md) on deliberate sounds, p = 0.004.
@@ -44,11 +58,17 @@ These are the parts I'd most want to talk about, as most of them are things I go
 
 All of the ADRs are in [docs/adr](docs/adr).
 
-## Why it matters
+**Getting it off the server.** Audio from someone who can't speak is about as private as data gets, so I wanted the model to run on their device. Exporting voc2vec to ONNX with int8 weights took it from 378 MB to 122 MB, and rescoring the benchmarks with that exact file lost about 0.1 points. A gate now blocks shipping any model file that hasn't passed those benchmarks.
 
-Tink learns the sounds one person can still make (a hum, two clicks, a sigh) and says out loud what each one means. It's for people who can make sounds but not words: people losing their speech to ALS, stroke survivors, minimally speaking autistic people. While someone can still speak, they can bank their own voice saying each phrase, and Tink plays that recording instead of a computer voice.
+**When should a device ask for help?** I measured answering on the device and sending only the unsure sounds to a full-precision model on a server. On dysarthric speech, sending 25% of sounds got 60% of the server's gain (76.5% to 81.8%, against 85.3% for sending everything), and beat sending the same share at random. Each person's threshold was set from everyone else, and the share they sent still ranged from 0% to 55%.
 
-It started as my HackTX 26 project. I kept going to find out whether it actually works, and to build it the way it would need to be built if someone relied on it.
+### What I learned
+
+- **Benchmark the way it's used:** my first split measured the wrong thing, and fixing it moved the headline from 42% to 62%.
+- **Set the rule before the result:** deciding a candidate must win on both datasets, before running it, is what kept me from shipping the trained head.
+- **One dataset can lie:** every model choice here would have gone the other way on ReCANVo alone.
+- **Asking beats guessing:** at 61.5% Tink alone isn't reliable, but at 83.6% within two questions it's usable.
+- **A feature that looks like a win can be leakage:** the "learn from Right" gain came from the simulation, not the method.
 
 ## How it works
 
