@@ -4,6 +4,9 @@
 
 [![CI](https://github.com/hammy229/tink/actions/workflows/ci.yml/badge.svg)](https://github.com/hammy229/tink/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Hackathon: HackTX 2026](https://img.shields.io/badge/hackathon-HackTX%202026-orange.svg)](https://hacktx.com)
+
+> **Hackathon project:** started at HackTX 2026 (UT Austin, October 2026), then rebuilt and evaluated on my own after the weekend.
 
 **Links:** [Watch the demo](https://tink-quen.vercel.app/#watch) · [Live demo](https://tink-quen.vercel.app/#demo) · [Full results](docs/results.md) · [How accuracy was measured](docs/accuracy.md) · [Model card](docs/model-card.md) · [Design decisions](docs/adr) · [Arham Doshi](https://arhamdoshi.dev) · [LinkedIn](https://linkedin.com/in/arhamdoshi)
 
